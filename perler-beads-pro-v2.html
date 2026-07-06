@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b2d42">
+<title>拼豆工坊 · Perler Beads Studio</title>
+<style>
+  :root{
+    --bg:#1a1b26; --panel:#24283b; --panel2:#2f334d; --line:#3a3f5c;
+    --txt:#c0caf5; --dim:#7a82b4; --accent:#7aa2f7; --accent2:#bb9af7;
+    --warn:#e0af68; --ok:#9ece6a; --danger:#f7768e;
+    --bead:34px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--txt);user-select:none;-webkit-user-select:none;
+    display:flex;flex-direction:column;
+  }
+  /* ===== 顶栏 ===== */
+  header{
+    display:flex;align-items:center;gap:8px;padding:8px 12px;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    flex-shrink:0;z-index:20;
+  }
+  .logo{font-weight:700;font-size:16px;white-space:nowrap;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .logo .sub{font-size:10px;color:var(--dim);font-weight:400;display:block;letter-spacing:1px}
+  .top-actions{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  .btn{
+    background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    padding:6px 10px;border-radius:8px;font-size:13px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:4px;transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{background:#3a3f5c;border-color:var(--accent)}
+  .btn:active{transform:scale(.95)}
+  .btn.primary{background:var(--accent);color:#1a1b26;border-color:var(--accent);font-weight:600}
+  .btn.primary:hover{background:#8db4ff}
+  .btn.icon{padding:6px 8px}
+  .btn.warn{color:var(--warn)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn svg{width:14px;height:14px}
+
+  /* ===== 主区 ===== */
+  main{flex:1;display:flex;overflow:hidden;position:relative}
+  /* 左侧工具栏 */
+  .toolbar{
+    display:flex;flex-direction:column;gap:6px;padding:10px 8px;
+    background:var(--panel);border-right:1px solid var(--line);flex-shrink:0;z-index:10;
+  }
+  .tool{
+    width:44px;height:44px;border-radius:10px;background:var(--panel2);
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;
+    cursor:pointer;color:var(--dim);transition:.15s;position:relative;
+  }
+  .tool:hover{background:#3a3f5c;color:var(--txt)}
+  .tool.active{background:var(--accent);color:#1a1b26;border-color:var(--accent)}
+  .tool svg{width:22px;height:22px}
+  .tool .tip{position:absolute;left:54px;background:#1a1b26;border:1px solid var(--line);
+    padding:4px 8px;border-radius:6px;font-size:12px;white-space:nowrap;opacity:0;
+    pointer-events:none;transition:.15s;z-index:30;color:var(--txt)}
+  .tool:hover .tip{opacity:1}
+  .tool-sep{height:1px;background:var(--line);margin:4px 0}
+
+  /* 画布区 */
+  .stage{flex:1;overflow:hidden;position:relative;background:
+    radial-gradient(circle at 50% 50%, #232538 0%, #15161f 100%);}
+  #board{display:block;touch-action:none;cursor:crosshair}
+  .stage.ironing #board{cursor:default}
+  .stage-info{position:absolute;top:8px;left:50%;transform:translateX(-50%);
+    background:rgba(26,27,38,.85);backdrop-filter:blur(8px);border:1px solid var(--line);
+    padding:4px 12px;border-radius:20px;font-size:12px;color:var(--dim);z-index:5;
+    display:flex;gap:10px;align-items:center;white-space:nowrap;max-width:94vw;overflow-x:auto;scrollbar-width:none}
+  .stage-info::-webkit-scrollbar{display:none}
+  .stage-info .btn{padding:2px 8px;font-size:15px;line-height:1;min-width:28px;justify-content:center}
+  .stage-info span b{color:var(--accent)}
+  .stage-info b{color:var(--accent);font-weight:600}
+
+  /* 右侧面板 */
+  .sidepanel{
+    width:200px;background:var(--panel);border-left:1px solid var(--line);
+    display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;
+  }
+  .side-title{padding:10px 12px 6px;font-size:11px;color:var(--dim);
+    text-transform:uppercase;letter-spacing:1px;font-weight:600;
+    display:flex;align-items:center;justify-content:space-between}
+  .palette{padding:6px 8px 10px;display:grid;grid-template-columns:repeat(6,1fr);gap:5px;overflow-y:auto}
+  .swatch{
+    aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent;
+    transition:.12s;position:relative;
+  }
+  .swatch:hover{transform:scale(1.15)}
+  .swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent);transform:scale(1.12)}
+  .cur-color{display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .cur-color .dot{width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+  .cur-color .name{font-size:12px;color:var(--dim)}
+  .cur-color .name b{color:var(--txt);display:block;font-size:13px}
+
+  .templates{padding:6px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow-y:auto;flex:1}
+  .tmpl{
+    aspect-ratio:1;background:var(--panel2);border:1px solid var(--line);border-radius:8px;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;overflow:hidden;
+    transition:.15s;padding:4px;
+  }
+  .tmpl:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .tmpl canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
+  .tmpl .lbl{font-size:10px;color:var(--dim);text-align:center;padding:2px}
+
+  /* ===== 移动端底部调色板 ===== */
+  .bottom-bar{
+    display:none;flex-shrink:0;background:var(--panel);border-top:1px solid var(--line);
+    z-index:10;
+  }
+  .bottom-bar .palette-mobile{display:flex;gap:4px;padding:8px;overflow-x:auto;scrollbar-width:none}
+  .bottom-bar .palette-mobile::-webkit-scrollbar{display:none}
+  .bottom-bar .palette-mobile .swatch{width:32px;height:32px;flex-shrink:0;aspect-ratio:unset}
+
+  /* ===== 弹窗 ===== */
+  .modal-mask{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal-mask.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:20px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto}
+  .modal h3{margin-bottom:12px;font-size:16px}
+  .modal p{font-size:13px;color:var(--dim);line-height:1.6;margin-bottom:8px}
+  .modal .row{display:flex;gap:8px;align-items:center;margin:12px 0}
+  .modal label{font-size:13px;color:var(--dim);min-width:80px}
+  .modal input[type=number],.modal input[type=text],.modal select{
+    background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    padding:6px 10px;border-radius:8px;font-size:14px;flex:1;min-width:0}
+  .modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .size-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .size-presets .btn{flex:1;justify-content:center;min-width:60px}
+
+  /* 熨烫完成展示 */
+  .done-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;
+    display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
+  .done-overlay.show{display:flex}
+  .done-overlay h2{font-size:22px;margin-bottom:6px;
+    background:linear-gradient(90deg,var(--ok),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .done-overlay p{color:var(--dim);font-size:13px;margin-bottom:16px}
+  #doneCanvas{max-width:90vw;max-height:60vh;border-radius:12px;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);image-rendering:pixelated}
+  .done-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;justify-content:center}
+
+  /* toast */
+  .toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%) translateY(20px);
+    background:var(--panel2);border:1px solid var(--accent);color:var(--txt);
+    padding:10px 18px;border-radius:24px;font-size:13px;z-index:300;opacity:0;
+    transition:.3s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* ===== 响应式 ===== */
+  @media (max-width:760px){
+    .logo .sub{display:none}
+    .logo{font-size:14px}
+    .btn span.txt{display:none}
+    .btn{padding:6px 8px}
+    .sidepanel{display:none}
+    .toolbar{flex-direction:row;padding:6px;gap:4px;overflow-x:auto;scrollbar-width:none;
+      border-right:none;border-bottom:1px solid var(--line)}
+    .toolbar::-webkit-scrollbar{display:none}
+    .tool{width:40px;height:40px;flex-shrink:0}
+    .tool .tip{display:none}
+    .tool-sep{width:1px;height:30px;margin:0 2px}
+    .bottom-bar{display:block}
+    main{flex-direction:column}
+    .stage{flex:1}
+  }
+  @media (max-width:760px) and (orientation:landscape){
+    .toolbar{flex-direction:column;border-bottom:none;border-right:1px solid var(--line)}
+    .tool-sep{width:auto;height:1px;margin:4px 0}
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+
+  /* ===== 注册门 ===== */
+  #gate{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1a1b26 0%,#24283b 100%);
+    display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto}
+  #gate.hide{display:none}
+  .gate-card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:28px 24px;
+    max-width:360px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+  .gate-logo{font-size:26px;font-weight:800;margin-bottom:4px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .gate-sub{font-size:11px;color:var(--dim);letter-spacing:2px;margin-bottom:18px}
+  .gate-price{display:inline-block;background:linear-gradient(90deg,#f7768e,#e0af68);
+    -webkit-background-clip:text;background-clip:text;color:transparent;font-size:32px;font-weight:800;margin:6px 0 2px}
+  .gate-price small{font-size:14px;font-weight:500}
+  .gate-desc{font-size:13px;color:var(--dim);line-height:1.6;margin:8px 0 18px}
+  .gate-input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+    padding:13px 16px;border-radius:10px;font-size:16px;text-align:center;letter-spacing:1.5px;
+    font-family:'Courier New',monospace;text-transform:uppercase;margin-bottom:10px;transition:.15s}
+  .gate-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(122,162,247,.2)}
+  .gate-input::placeholder{color:var(--dim);letter-spacing:1px;text-transform:none}
+  .gate-btn{width:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#1a1b26;
+    border:none;padding:13px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;
+    transition:.15s;margin-bottom:8px}
+  .gate-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(122,162,247,.4)}
+  .gate-btn:active{transform:scale(.98)}
+  .gate-trial{display:block;background:none;border:none;color:var(--dim);font-size:12px;
+    cursor:pointer;text-decoration:underline;padding:6px;margin-top:4px}
+  .gate-trial:hover{color:var(--accent)}
+  .gate-msg{font-size:12px;min-height:18px;margin-top:4px;color:var(--danger)}
+  .gate-msg.ok{color:var(--ok)}
+  .gate-contact{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);
+    font-size:11px;color:var(--dim);line-height:1.7}
+  .gate-contact b{color:var(--warn)}
+  .gate-trial-left{font-size:11px;color:var(--warn);margin-top:2px}
+</style>
+</head>
+<body>
+
+<!-- 注册门 -->
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-logo">拼豆工坊</div>
+    <div class="gate-sub">PERLER BEADS · PRO</div>
+    <div class="gate-price">¥9.9<small> 永久畅玩</small></div>
+    <div class="gate-desc">输入注册码激活，解锁全部功能<br>多尺寸钉板 · 品牌色卡 · 熨烫成型 · 用量统计 · 云存档</div>
+    <input type="text" class="gate-input" id="regInput" placeholder="PBD-XXXXXXXX-XXXXXXXX" autocomplete="off" spellcheck="false" maxlength="22">
+    <button class="gate-btn" id="btnActivate">激活注册码</button>
+    <div class="gate-msg" id="gateMsg"></div>
+    <button class="gate-trial" id="btnTrial">先免费试用 3 次</button>
+    <div class="gate-trial-left" id="trialLeft"></div>
+    <div class="gate-contact">
+      <b>购买注册码：</b>加微信 <b style="color:var(--accent)">yu225n</b><br>支付 9.9 元，秒发注册码<br>
+      <span style="opacity:.6">支持微信/支付宝扫码支付</span>
+    </div>
+  </div>
+</div>
+
+<!-- 首页说明弹窗 -->
+<div class="modal-mask show" id="helpModal">
+  <div class="modal" style="max-width:540px">
+    <h3>📖 拼豆工坊 · 玩法说明</h3>
+    <div style="font-size:13px;line-height:1.7;color:var(--txt)">
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">🎯 这是什么？</p>
+      <p style="color:var(--dim);margin-bottom:14px">还原真实拼豆手工的网页游戏。选颜色 → 摆珠子 → 熨烫成型，和现实玩法完全一致，零成本无限创作。</p>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">🛠️ 七大工具（左侧工具栏）</p>
+      <table style="width:100%;color:var(--dim);margin-bottom:14px;font-size:12px">
+        <tr><td style="color:var(--ok)">画笔</td><td>点格子放珠子，可拖拽连画</td><td style="color:var(--dim)">B</td></tr>
+        <tr><td style="color:var(--ok)">橡皮</td><td>擦掉珠子（露出钉板）</td><td>E</td></tr>
+        <tr><td style="color:var(--ok)">吸管</td><td>吸取已有珠子颜色</td><td>I</td></tr>
+        <tr><td style="color:var(--ok)">填充</td><td>油漆桶，一键填满连通区域</td><td>G</td></tr>
+        <tr><td style="color:var(--ok)">直线</td><td>拖拽画直线（带预览）</td><td>L</td></tr>
+        <tr><td style="color:var(--ok)">矩形</td><td>拖拽画矩形框</td><td>R</td></tr>
+        <tr><td style="color:var(--ok)">移动</td><td>拖动画布平移</td><td>M</td></tr>
+      </table>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">🎨 色卡与钉板</p>
+      <p style="color:var(--dim);margin-bottom:14px">30色拼豆标准色卡（含奶油/樱桃红/翠绿等品牌色），支持 5×5 到 50×50 多种钉板尺寸，新建时自选。</p>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">🔥 熨烫成型（核心玩法）</p>
+      <p style="color:var(--dim);margin-bottom:14px">拼完后点顶部「熨烫成型」紫色按钮，看珠子受热熔融融合，还原真实熨斗效果，弹出成品可保存分享。</p>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">📱 操作手势</p>
+      <p style="color:var(--dim);margin-bottom:14px"><b>电脑：</b>鼠标点击/拖拽画图，滚轮缩放，右键平移<br><b>手机/平板：</b>单指点拖画图，双指捏合缩放、双指拖动平移</p>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">💾 保存与分享</p>
+      <p style="color:var(--dim);margin-bottom:14px">顶部按钮：新建 · 保存到浏览器 · 加载作品 · 导出PNG · 导入JSON。导出的PNG可发朋友圈分享。</p>
+
+      <p style="color:var(--accent);font-weight:600;margin-bottom:6px">⌨️ 快捷键</p>
+      <p style="color:var(--dim);margin-bottom:14px"><code>B/E/I/G/L/R/M</code> 切工具 · <code>1~9</code> 切颜色 · <code>Ctrl+Z</code> 撤销 · <code>Ctrl+Y</code> 重做 · <code>Ctrl+S</code> 保存</p>
+
+      <p style="color:var(--warn);font-weight:600;margin-bottom:6px">💎 解锁完整版</p>
+      <p style="color:var(--dim);margin-bottom:6px">免费试用3次。永久解锁全部功能（含云存档/去水印导出/精品模板），加微信 <b style="color:var(--accent)">yu225n</b> 支付 9.9 元获取注册码。</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary" onclick="closeModal('helpModal')" style="width:100%">开始创作 →</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">拼豆工坊<span class="sub">PERLER BEADS STUDIO</span></div>
+  <div class="top-actions">
+    <button class="btn icon" id="btnHelp" title="使用说明">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+    </button>
+    <button class="btn icon" id="btnNew" title="新建">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15h6"/></svg>
+    </button>
+    <button class="btn icon" id="btnSave" title="保存">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+    </button>
+    <button class="btn icon" id="btnLoad" title="加载">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    </button>
+    <button class="btn icon" id="btnExport" title="导出PNG">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></svg>
+    </button>
+    <button class="btn icon" id="btnImport" title="导入JSON">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 15v4a2 2 0 0 1 2 2h14a2 2 0 0 1 2-2v-4"/><path d="M7 9l5-5 5 5M12 4v12"/></svg>
+    </button>
+    <button class="btn" id="btnStats" title="用量统计">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16V8M12 16v-5M17 16v-3"/></svg>
+      <span class="txt">用量</span>
+    </button>
+    <button class="btn primary" id="btnIron">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18M5 18a7 7 0 0 1 7-7h7l-1.5 7"/></svg>
+      <span class="txt">熨烫成型</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- 工具栏 -->
+  <div class="toolbar" id="toolbar">
+    <div class="tool active" data-tool="pen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+      <span class="tip">画笔 (B)</span>
+    </div>
+    <div class="tool" data-tool="eraser">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 20H7L3 16a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l6 6a1 1 0 0 1 0 1.4L13 20"/><path d="M9 11l5 5"/></svg>
+      <span class="tip">橡皮 (E)</span>
+    </div>
+    <div class="tool" data-tool="picker">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l3-1 12-12-2-2L3 19l-1 3z"/><path d="M14 6l4 4 3-3a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0l-3 3z"/></svg>
+      <span class="tip">吸管 (I)</span>
+    </div>
+    <div class="tool" data-tool="fill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11l-7-7-9 9 7 7a2 2 0 0 0 2.8 0L19 13.8a2 2 0 0 0 0-2.8z"/><path d="M5 2l5 5"/><path d="M2 22a2 2 0 0 1 2-2"/></svg>
+      <span class="tip">填充 (G)</span>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool" data-tool="line">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+      <span class="tip">直线 (L)</span>
+    </div>
+    <div class="tool" data-tool="rect">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+      <span class="tip">矩形 (R)</span>
+    </div>
+    <div class="tool" data-tool="move">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+      <span class="tip">移动 (M)</span>
+    </div>
+    <div class="tool-sep"></div>
+    <div class="tool" id="btnUndo" title="撤销">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M3 13a9 9 0 1 0 3-7l-3 4"/></svg>
+      <span class="tip">撤销 (Ctrl+Z)</span>
+    </div>
+    <div class="tool" id="btnRedo" title="重做">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M21 13a9 9 0 1 1-3-7l3 4"/></svg>
+      <span class="tip">重做 (Ctrl+Y)</span>
+    </div>
+    <div class="tool" id="btnClear" title="清空">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+      <span class="tip">清空</span>
+    </div>
+  </div>
+
+  <!-- 画布 -->
+  <div class="stage" id="stage">
+    <div class="stage-info">
+      <span>网格 <b id="infoSize">20×20</b></span>
+      <span>珠子 <b id="infoCount">0</b></span>
+      <span>缩放 <b id="infoZoom">100%</b></span>
+      <button class="btn icon" id="btnZoomOut" title="缩小">−</button>
+      <button class="btn icon" id="btnZoomIn" title="放大">+</button>
+      <button class="btn icon" id="btnFit" title="适应屏幕">⤢</button>
+    </div>
+    <canvas id="board"></canvas>
+  </div>
+
+  <!-- 右侧面板（PC） -->
+  <div class="sidepanel">
+    <div class="cur-color">
+      <div class="dot" id="curDot"></div>
+      <div class="name">当前颜色<b id="curName">白色</b></div>
+    </div>
+    <div class="side-title">调色板</div>
+    <div class="palette" id="palette"></div>
+    <div class="side-title">模板库</div>
+    <div class="templates" id="templates"></div>
+  </div>
+</main>
+
+<!-- 移动端调色板 -->
+<div class="bottom-bar">
+  <div class="palette-mobile" id="paletteMobile"></div>
+</div>
+
+<!-- 新建弹窗 -->
+<div class="modal-mask" id="newModal">
+  <div class="modal">
+    <h3>新建拼豆作品</h3>
+    <p>选择钉板尺寸，或自定义网格大小（5-60）。</p>
+    <div class="row">
+      <label>宽度</label><input type="number" id="newW" min="5" max="60" value="20">
+      <label>高度</label><input type="number" id="newH" min="5" max="60" value="20">
+    </div>
+    <div class="size-presets">
+      <button class="btn" data-size="10">10×10</button>
+      <button class="btn" data-size="15">15×15</button>
+      <button class="btn" data-size="20">20×20</button>
+      <button class="btn" data-size="29">29×29</button>
+      <button class="btn" data-size="40">40×40</button>
+      <button class="btn" data-size="50">50×50</button>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('newModal')">取消</button>
+      <button class="btn primary" id="btnCreateNew">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- 加载弹窗 -->
+<div class="modal-mask" id="loadModal">
+  <div class="modal">
+    <h3>我的作品</h3>
+    <p>点击加载已保存的作品，或在作品上删除。</p>
+    <div id="saveList" style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow-y:auto"></div>
+    <div class="actions"><button class="btn" onclick="closeModal('loadModal')">关闭</button></div>
+  </div>
+</div>
+
+<!-- 熨烫完成展示 -->
+<div class="done-overlay" id="doneOverlay">
+  <h2>🎉 熨烫完成！</h2>
+  <p>你的拼豆作品已成型，可以保存为图片分享</p>
+  <canvas id="doneCanvas"></canvas>
+  <div class="done-actions">
+    <button class="btn primary" id="btnDoneSave">保存为图片</button>
+    <button class="btn" id="btnDoneClose">继续编辑</button>
+  </div>
+</div>
+
+<!-- 用量统计弹窗 -->
+<div class="modal-mask" id="statsModal">
+  <div class="modal" style="max-width:460px">
+    <h3>📊 珠子用量统计</h3>
+    <p style="color:var(--dim);font-size:13px;margin-bottom:12px">按颜色统计当前作品的珠子用量，方便现实采购拼豆原料。</p>
+    <div id="statsContent" style="max-height:50vh;overflow-y:auto"></div>
+    <div class="actions">
+      <button class="btn" onclick="closeModal('statsModal')">关闭</button>
+      <button class="btn primary" id="btnStatsExport">导出清单</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="fileInput" accept=".json" style="display:none">
+
+<script>
+/* ============================================================
+   拼豆工坊 - 核心逻辑
+   ============================================================ */
+
+/* ---------- 拼豆标准色卡（30色）---------- */
+const COLORS = [
+  ['#FFFFFF','白色'],  ['#F2E6D8','奶油'],  ['#FFD93D','黄色'],  ['#FFA62B','橙色'],
+  ['#FF5757','红色'],  ['#E0354C','樱桃红'],['#FF8FA3','泡泡粉'],['#FF4D8D','热粉'],
+  ['#C13584','紫红'],  ['#9B5DE5','紫色'],  ['#C7A6FF','浅紫'],  ['#4361EE','深蓝'],
+  ['#3A86FF','蓝色'],  ['#8ECAE6','浅蓝'],  ['#48CAE4','天蓝'],  ['#00B4D8','青色'],
+  ['#06A77D','墨绿'],  ['#06D6A0','翠绿'],  ['#80ED99','薄荷绿'],['#C1E500','柠檬绿'],
+  ['#6A4C2C','深棕'],  ['#A0784F','浅棕'],  ['#D4A373','驼色'],  ['#8D99AE','灰色'],
+  ['#3D405B','深灰'],  ['#1B1B1B','黑色'],  ['#FFC9A9','桃色'],  ['#FF8C61','珊瑚'],
+  ['#FFD4A3','肤色'],  ['#E9C46A','麦色'],
+];
+
+/* ---------- 模板库（像素图案，字符画式）---------- */
+// 每个模板用单字符代表颜色索引，空格/.=空
+const TPL = {
+  'heart':{name:'爱心',w:11,h:10,d:[
+    "...AA.....",
+    ".AAAAA....",
+    "AAAAAAAA..",
+    "AAAAAAAA..",
+    "AAAAAAAA..",
+    ".AAAAAA...",
+    "..AAAA....",
+    "...AA.....",
+    "..........",
+    "..........",
+  ],map:{'A':5}},
+  'star':{name:'五角星',w:11,h:11,d:[
+    ".....A.....",
+    ".....A.....",
+    "....AAA....",
+    "AAAAAAAAAAA",
+    ".AAAAAAAAA.",
+    "..AAAAAAA..",
+    ".AAA.A.AAA.",
+    "AA.......AA",
+    "A.........A",
+    "...........",
+    "...........",
+  ],map:{'A':4}},
+  'pokeball':{name:'精灵球',w:13,h:13,d:[
+    "....BBBBB....",
+    "..BBWWWWWBB..",
+    ".BWWWWWWWWWB.",
+    "BWWWWWWWWWWWB",
+    "BWWWWBBBWWWWB",
+    "BWWWBBBBBWWWB",
+    "BWWBBBBBBBWWB",
+    "BWWWBBBBBWWWB",
+    "BWWWWBBBWWWWB",
+    "BWWWWWWWWWWWB",
+    ".BWWWWWWWWWB.",
+    "..BBWWWWWBB..",
+    "....BBBBB....",
+  ],map:{'B':25,'W':0}},
+  'mushroom':{name:'蘑菇',w:11,h:12,d:[
+    "...RRRRR...",
+    "..RWWWRWR..",
+    ".RRRRRRRRR.",
+    ".RWRRRRWRR.",
+    "RRRRRRRRRRR",
+    "RRWRRRRRWRR",
+    ".RRRRRRRRR.",
+    "..WWWWWWW..",
+    "..WCCCCCW..",
+    "..WWWWWWW..",
+    "..WCCCCCW..",
+    "..WWWWWWW..",
+  ],map:{'R':5,'W':0,'C':23}},
+  'cat':{name:'小猫',w:13,h:12,d:[
+    "K.........K.",
+    "KK.......KK.",
+    "KKKKKKKKKKK.",
+    "KKBBBBBBBKK.",
+    "KBYBYBYBYBK.",
+    "KBKKKKKKKBK.",
+    "KKBBBBBBBKK.",
+    "KKKKWKWKWKK.",
+    "KKKKWWWWWKK.",
+    ".KKKKKKKKKK.",
+    "..KK.KK.KK..",
+    "............",
+  ],map:{'K':25,'B':25,'Y':2,'W':0}},
+  'flower':{name:'小花',w:11,h:11,d:[
+    "...PPP.....",
+    "..PPPPP....",
+    ".PPYYYPP...",
+    "PPYYYYYPP..",
+    "PPYYYYYPP..",
+    ".PPYYYPP...",
+    "..PPPPP....",
+    "...GG......",
+    "...GG......",
+    "..GGGG.....",
+    "..GGGG.....",
+  ],map:{'P':7,'Y':2,'G':17}},
+  'ghost':{name:'幽灵',w:11,h:12,d:[
+    "...WWWWW...",
+    "..WWWWWWW..",
+    ".WWWWWWWWW.",
+    "WWBBWWWBBWW",
+    "WWBBWWWBBWW",
+    "WWWWWWWWWWW",
+    "WWWWWWWWWWW",
+    "WWWWWWWWWWW",
+    "WWWWWWWWWWW",
+    "WWWWWWWWWWW",
+    "W.W.W.W.W.W",
+    ".W.W.W.W.W.",
+  ],map:{'W':0,'B':25}},
+  'diamond':{name:'钻石',w:11,h:11,d:[
+    "....C......",
+    "...CCC.....",
+    "..CCCCC....",
+    ".CCCCCCC...",
+    "CCCCCCCCC..",
+    ".CCCCCCC...",
+    "..CCCCC....",
+    "...CCC.....",
+    "....C......",
+    "...........",
+    "...........",
+  ],map:{'C':15}},
+};
+
+/* ---------- 状态 ---------- */
+let S = {
+  cols:20, rows:20,
+  grid:[],            // 二维，存颜色索引 or -1(空)
+  color:0,            // 当前颜色索引
+  tool:'pen',
+  cell:24,            // 像素/格
+  offX:0, offY:0,     // 画布偏移
+  zoom:1,
+  drawing:false, lastGX:-1, lastGY:-1,
+  startGX:-1, startGY:-1,  // 直线/矩形起点
+  preview:null,       // 预览网格(直线/矩形)
+  history:[], hIdx:-1,
+  panning:false, panSX:0, panSY:0, panOX:0, panOY:0,
+  ironing:false,
+};
+
+/* ---------- DOM ---------- */
+const cvs = document.getElementById('board');
+const ctx = cvs.getContext('2d');
+const stage = document.getElementById('stage');
+
+/* ============================================================
+   注册码系统（HMAC-SHA256 算法校验，纯本地无联网）
+   ============================================================ */
+// ⚠️ 密钥：修改此值必须同步修改 keygen.html 里的 SECRET，否则注册码失效
+const SECRET = 'perler_beads_pro_2026_harbin_secret_key_v1';
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function base32Encode(bytes){
+  let bits=0,val=0,out='';
+  for(const b of bytes){
+    val=(val<<8)|b; bits+=8;
+    while(bits>=5){ out+=B32[(val>>>(bits-5))&31]; bits-=5; }
+  }
+  if(bits>0) out+=B32[(val<<(5-bits))&31];
+  return out;
+}
+function base32Decode(str){
+  str=str.replace(/=+$/,'');
+  let bits=0,val=0,out=[];
+  for(const c of str){
+    const idx=B32.indexOf(c.toUpperCase());
+    if(idx<0) continue;
+    val=(val<<5)|idx; bits+=5;
+    if(bits>=8){ out.push((val>>>(bits-8))&0xff); bits-=8; }
+  }
+  return new Uint8Array(out);
+}
+async function hmacSign(msg){
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const sig=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(msg));
+  return new Uint8Array(sig);
+}
+function randomBase32(len){
+  const bytes=new Uint8Array(len);
+  crypto.getRandomValues(bytes);
+  return base32Encode(bytes).slice(0,len);
+}
+// 生成注册码：PBD-种子(8)-校验(8)
+async function generateLicense(){
+  const seed=randomBase32(8);
+  const sig=await hmacSign(seed);
+  const check=base32Encode(sig).slice(0,8);
+  return `PBD-${seed}-${check}`;
+}
+// 校验注册码
+async function verifyLicense(code){
+  try{
+    const m=code.trim().toUpperCase().match(/^PBD-([A-Z2-7]{8})-([A-Z2-7]{8})$/);
+    if(!m) return false;
+    const sig=await hmacSign(m[1]);
+    const expected=base32Encode(sig).slice(0,8);
+    return expected===m[2];
+  }catch(e){ return false; }
+}
+
+/* ----- 注册门控制 ----- */
+const TRIAL_MAX=3;
+function getTrial(){ return +(localStorage.getItem('perler_trial')||0); }
+function isActivated(){ return localStorage.getItem('perler_activated')==='1'; }
+
+function updateTrialUI(){
+  const used=getTrial(), left=TRIAL_MAX-used;
+  const el=document.getElementById('trialLeft');
+  el.textContent = left>0 ? `剩余试用 ${left}/${TRIAL_MAX} 次` : '试用次数已用完，请激活';
+}
+function showGate(){
+  document.getElementById('gate').classList.remove('hide');
+  updateTrialUI();
+}
+function hideGate(){
+  document.getElementById('gate').classList.add('hide');
+}
+
+async function tryActivate(){
+  const input=document.getElementById('regInput');
+  const msg=document.getElementById('gateMsg');
+  const code=input.value.trim();
+  if(!code){ msg.textContent='请输入注册码'; msg.className='gate-msg'; return; }
+  msg.textContent='验证中…'; msg.className='gate-msg';
+  const ok=await verifyLicense(code);
+  if(ok){
+    localStorage.setItem('perler_activated','1');
+    localStorage.setItem('perler_license',code);
+    msg.textContent='✓ 激活成功，永久畅玩！'; msg.className='gate-msg ok';
+    setTimeout(()=>{ hideGate(); startGame(); }, 700);
+  }else{
+    msg.textContent='✗ 注册码无效，请检查输入'; msg.className='gate-msg';
+    input.value='';
+    input.focus();
+  }
+}
+function useTrial(){
+  const used=getTrial();
+  if(used>=TRIAL_MAX){
+    const msg=document.getElementById('gateMsg');
+    msg.textContent='试用次数已用完，请输入注册码激活';
+    return;
+  }
+  localStorage.setItem('perler_trial', String(used+1));
+  hideGate();
+  startGame();
+}
+
+function startGame(){
+  init();
+}
+
+// 绑定注册门事件（在 init 之前）
+function bindGate(){
+  document.getElementById('btnActivate').addEventListener('click', tryActivate);
+  document.getElementById('btnTrial').addEventListener('click', useTrial);
+  document.getElementById('regInput').addEventListener('keydown', e=>{
+    if(e.key==='Enter') tryActivate();
+  });
+  // 自动格式化输入
+  document.getElementById('regInput').addEventListener('input', e=>{
+    let v=e.target.value.toUpperCase().replace(/[^A-Z2-7-]/g,'');
+    e.target.value=v;
+  });
+}
+
+/* ============================================================
+   初始化
+   ============================================================ */
+function init(){
+  buildPalette();
+  buildTemplates();
+  fitCanvas();
+  recalcCell();
+  newGrid(20,20,true);
+  bindEvents();
+  setTool('pen');
+  setColor(0);
+  if(isActivated()) toast('已激活，永久畅玩');
+  else toast('试用模式，开始创作吧！');
+  render();
+}
+
+function buildPalette(){
+  const html = COLORS.map((c,i)=>`<div class="swatch" data-i="${i}" style="background:${c[0]}" title="${c[1]}"></div>`).join('');
+  document.getElementById('palette').innerHTML = html;
+  document.getElementById('paletteMobile').innerHTML = html;
+  document.querySelectorAll('.swatch').forEach(el=>{
+    el.addEventListener('click',()=>setColor(+el.dataset.i));
+  });
+}
+
+function buildTemplates(){
+  const wrap = document.getElementById('templates');
+  wrap.innerHTML = '';
+  Object.entries(TPL).forEach(([key,t])=>{
+    const div = document.createElement('div');
+    div.className='tmpl';
+    div.title = t.name;
+    div.dataset.key = key;
+    // 缩略图
+    const tc = document.createElement('canvas');
+    const sz = 64;
+    tc.width = sz; tc.height = sz;
+    const tctx = tc.getContext('2d');
+    tctx.fillStyle = '#2f334d';
+    tctx.fillRect(0,0,sz,sz);
+    const px = sz / Math.max(t.w,t.h);
+    for(let y=0;y<t.d.length;y++){
+      for(let x=0;x<t.d[y].length;x++){
+        const ch = t.d[y][x];
+        if(ch===' '||ch==='.') continue;
+        const ci = t.map[ch];
+        if(ci===undefined) continue;
+        tctx.fillStyle = COLORS[ci][0];
+        tctx.fillRect(x*px, y*px, px+0.5, px+0.5);
+      }
+    }
+    div.appendChild(tc);
+    const lbl = document.createElement('div');
+    lbl.className='lbl'; lbl.textContent = t.name;
+    div.appendChild(lbl);
+    div.addEventListener('click',()=>loadTemplate(key));
+    wrap.appendChild(div);
+  });
+}
+
+function newGrid(cols,rows,skipHist){
+  S.cols=cols; S.rows=rows;
+  S.grid = Array.from({length:rows},()=>new Array(cols).fill(-1));
+  if(!skipHist) pushHistory();
+  centerView();
+  document.getElementById('infoSize').textContent = `${cols}×${rows}`;
+  updateInfo();
+}
+
+function centerView(){
+  fitCanvas();
+  const dpr = window.devicePixelRatio||1;
+  const W = cvs.width/dpr, H = cvs.height/dpr;
+  // 让网格居中
+  const cw = S.cols*S.cell, chh = S.rows*S.cell;
+  S.offX = (W/S.zoom - cw)/2;
+  S.offY = (H/S.zoom - chh)/2;
+}
+
+/* ============================================================
+   画布尺寸 & 渲染
+   ============================================================ */
+function fitCanvas(){
+  const r = stage.getBoundingClientRect();
+  const dpr = window.devicePixelRatio||1;
+  cvs.width = r.width*dpr;
+  cvs.height = r.height*dpr;
+  cvs.style.width = r.width+'px';
+  cvs.style.height = r.height+'px';
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+function render(){
+  const W = cvs.width/(window.devicePixelRatio||1);
+  const H = cvs.height/(window.devicePixelRatio||1);
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(S.offX,S.offY);
+  ctx.scale(S.zoom,S.zoom);
+
+  const cs = S.cell;
+  const totalW = S.cols*cs, totalH = S.rows*cs;
+
+  // 钉板背景
+  ctx.fillStyle = '#e8def0';
+  roundRect(ctx,-8,-8,totalW+16,totalH+16,10,true,false);
+  // 钉板纹理
+  ctx.fillStyle = '#d4c5e0';
+  for(let y=0;y<=S.rows;y++){
+    ctx.fillRect(-8, y*cs-1, totalW+16, 2);
+  }
+  for(let x=0;x<=S.cols;x++){
+    ctx.fillRect(x*cs-1, -8, 2, totalH+16);
+  }
+
+  // 钉柱 & 珠子
+  for(let y=0;y<S.rows;y++){
+    for(let x=0;x<S.cols;x++){
+      const cx = x*cs, cy=y*cs;
+      const v = S.grid[y][x];
+      if(v<0){
+        // 钉柱
+        ctx.fillStyle = '#b8a8c8';
+        ctx.beginPath();
+        ctx.arc(cx+cs/2, cy+cs/2, cs*0.13, 0, Math.PI*2);
+        ctx.fill();
+      } else {
+        drawBead(ctx, cx+cs/2, cy+cs/2, cs*0.42, COLORS[v][0]);
+      }
+    }
+  }
+
+  // 预览(直线/矩形)
+  if(S.preview){
+    ctx.globalAlpha = 0.55;
+    for(const [x,y] of S.preview){
+      if(x<0||x>=S.cols||y<0||y>=S.rows) continue;
+      drawBead(ctx, x*cs+cs/2, y*cs+cs/2, cs*0.42, COLORS[S.color][0]);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+function drawBead(c, cx, cy, r, color){
+  // 底部阴影
+  c.fillStyle = 'rgba(0,0,0,0.18)';
+  c.beginPath(); c.arc(cx, cy+1.5, r, 0, Math.PI*2); c.fill();
+  // 珠体
+  c.fillStyle = color;
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.fill();
+  // 深色边缘
+  c.strokeStyle = shade(color,-25);
+  c.lineWidth = Math.max(1, r*0.08);
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI*2); c.stroke();
+  // 高光
+  c.fillStyle = 'rgba(255,255,255,0.45)';
+  c.beginPath(); c.ellipse(cx-r*0.3, cy-r*0.35, r*0.32, r*0.2, -0.5, 0, Math.PI*2); c.fill();
+  // 中心钉孔
+  c.fillStyle = shade(color,-45);
+  c.beginPath(); c.arc(cx, cy, r*0.18, 0, Math.PI*2); c.fill();
+}
+
+function shade(hex, p){
+  const c = hex.replace('#','');
+  let r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
+  r=Math.max(0,Math.min(255,r+p));
+  g=Math.max(0,Math.min(255,g+p));
+  b=Math.max(0,Math.min(255,b+p));
+  return `rgb(${r},${g},${b})`;
+}
+
+function roundRect(c,x,y,w,h,r,fill,stroke){
+  c.beginPath();
+  c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);
+  c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);
+  c.arcTo(x,y,x+w,y,r);
+  c.closePath();
+  if(fill) c.fill();
+  if(stroke) c.stroke();
+}
+
+/* ============================================================
+   坐标转换 & 交互
+   ============================================================ */
+function screenToGrid(sx,sy){
+  const r = cvs.getBoundingClientRect();
+  const x = (sx-r.left - S.offX)/S.zoom;
+  const y = (sy-r.top - S.offY)/S.zoom;
+  return [Math.floor(x/S.cell), Math.floor(y/S.cell)];
+}
+
+function inGrid(x,y){return x>=0&&x<S.cols&&y>=0&&y<S.rows}
+
+function bindEvents(){
+  // 指针事件统一处理
+  cvs.addEventListener('pointerdown', onDown);
+  cvs.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  cvs.addEventListener('pointercancel', onUp);
+
+  // 滚轮缩放（PC）
+  stage.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const delta = e.deltaY>0 ? 0.9 : 1.1;
+    zoomAt(e.clientX, e.clientY, delta);
+  }, {passive:false});
+
+  // 双指缩放由 pointer 事件统一处理（见 onDown/onMove）
+
+  // 工具按钮
+  document.querySelectorAll('.tool[data-tool]').forEach(el=>{
+    el.addEventListener('click',()=>setTool(el.dataset.tool));
+  });
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  document.getElementById('btnClear').addEventListener('click', clearGrid);
+  document.getElementById('btnNew').addEventListener('click', ()=>openModal('newModal'));
+  document.getElementById('btnSave').addEventListener('click', saveWork);
+  document.getElementById('btnLoad').addEventListener('click', openLoadModal);
+  document.getElementById('btnExport').addEventListener('click', exportPNG);
+  document.getElementById('btnImport').addEventListener('click', ()=>document.getElementById('fileInput').click());
+  document.getElementById('fileInput').addEventListener('change', importJSON);
+  document.getElementById('btnIron').addEventListener('click', startIroning);
+  document.getElementById('btnDoneSave').addEventListener('click', saveDonePNG);
+  document.getElementById('btnDoneClose').addEventListener('click', closeDone);
+  document.getElementById('btnZoomIn').addEventListener('click', ()=>zoomAtCenter(1.2));
+  document.getElementById('btnZoomOut').addEventListener('click', ()=>zoomAtCenter(1/1.2));
+  document.getElementById('btnFit').addEventListener('click', ()=>{recalcCell();centerView();render();toast('已适应屏幕');});
+  document.getElementById('btnHelp').addEventListener('click', ()=>openModal('helpModal'));
+  document.getElementById('btnStats').addEventListener('click', showStats);
+  document.getElementById('btnStatsExport').addEventListener('click', exportStats);
+
+  // 新建弹窗
+  document.querySelectorAll('.size-presets .btn').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const s=+b.dataset.size;
+      document.getElementById('newW').value=s;
+      document.getElementById('newH').value=s;
+    });
+  });
+  document.getElementById('btnCreateNew').addEventListener('click',()=>{
+    const w=clamp(+document.getElementById('newW').value||20,5,60);
+    const h=clamp(+document.getElementById('newH').value||20,5,60);
+    newGrid(w,h);
+    closeModal('newModal');
+    toast(`已创建 ${w}×${h} 画布`);
+    render();
+  });
+
+  // 键盘
+  window.addEventListener('keydown', onKey);
+  // 窗口
+  window.addEventListener('resize', ()=>{fitCanvas(); centerView(); render();});
+
+  // 自适应珠子大小
+  recalcCell();
+}
+
+function dist(touches){
+  const dx=touches[0].clientX-touches[1].clientX;
+  const dy=touches[0].clientY-touches[1].clientY;
+  return Math.hypot(dx,dy);
+}
+
+function recalcCell(){
+  // 根据网格大小自动调整默认珠子像素
+  const ref = Math.min(stage.clientWidth, stage.clientHeight);
+  S.cell = Math.max(8, Math.min(34, Math.floor(ref / Math.max(S.cols,S.rows) * 0.8)));
+}
+
+function zoomAt(sx,sy,factor){
+  const r = cvs.getBoundingClientRect();
+  const mx = sx-r.left, my = sy-r.top;
+  const old = S.zoom;
+  S.zoom = clamp(S.zoom*factor, 0.3, 6);
+  // 保持鼠标点位置不变
+  S.offX = mx - (mx - S.offX) * (S.zoom/old);
+  S.offY = my - (my - S.offY) * (S.zoom/old);
+  document.getElementById('infoZoom').textContent = Math.round(S.zoom*100)+'%';
+  render();
+}
+function zoomAtCenter(factor){
+  const r = cvs.getBoundingClientRect();
+  zoomAt(r.left+r.width/2, r.top+r.height/2, factor);
+}
+
+// 多指手势状态
+let pointers = new Map();
+let gesture = null; // {type:'pan'|'pinch',...}
+
+function onDown(e){
+  if(S.ironing) return;
+  e.preventDefault();
+  pointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+
+  if(pointers.size===1){
+    if(e.button===2 || e.button===1 || S.tool==='move'){
+      gesture={type:'pan', sx:e.clientX, sy:e.clientY, ox:S.offX, oy:S.offY};
+      return;
+    }
+    const [gx,gy] = screenToGrid(e.clientX,e.clientY);
+    if(!inGrid(gx,gy)) return;
+    S.drawing=true;
+    S.lastGX=gx; S.lastGY=gy;
+    if(S.tool==='pen'||S.tool==='eraser'){
+      applyAt(gx,gy);
+    } else if(S.tool==='picker'){
+      pickAt(gx,gy); S.drawing=false;
+    } else if(S.tool==='fill'){
+      fillAt(gx,gy); pushHistory(); S.drawing=false;
+    } else if(S.tool==='line'||S.tool==='rect'){
+      S.startGX=gx; S.startGY=gy;
+    }
+  } else if(pointers.size===2){
+    // 双指：取消绘画，进入捏合/平移
+    S.drawing=false; S.preview=null;
+    const pts=[...pointers.values()];
+    gesture={
+      type:'pinch',
+      d0: Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y),
+      zoom0: S.zoom,
+      cx0: (pts[0].x+pts[1].x)/2,
+      cy0: (pts[0].y+pts[1].y)/2,
+      ox: S.offX, oy: S.offY
+    };
+  }
+}
+
+function onMove(e){
+  if(!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+
+  if(gesture && gesture.type==='pan' && pointers.size===1){
+    S.offX = gesture.ox + (e.clientX-gesture.sx);
+    S.offY = gesture.oy + (e.clientY-gesture.sy);
+    render(); return;
+  }
+  if(gesture && gesture.type==='pinch' && pointers.size>=2){
+    const pts=[...pointers.values()];
+    const d = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    const sc = d/gesture.d0;
+    const ncx=(pts[0].x+pts[1].x)/2, ncy=(pts[0].y+pts[1].y)/2;
+    const newZoom = clamp(gesture.zoom0*sc, 0.3, 6);
+    const r=cvs.getBoundingClientRect();
+    const cxL = gesture.cx0-r.left, cyT = gesture.cy0-r.top;
+    let offX = cxL - (cxL - gesture.ox) * (newZoom/gesture.zoom0) + (ncx-gesture.cx0);
+    let offY = cyT - (cyT - gesture.oy) * (newZoom/gesture.zoom0) + (ncy-gesture.cy0);
+    S.offX=offX; S.offY=offY; S.zoom=newZoom;
+    document.getElementById('infoZoom').textContent=Math.round(S.zoom*100)+'%';
+    render(); return;
+  }
+  if(!S.drawing) return;
+  const [gx,gy] = screenToGrid(e.clientX,e.clientY);
+  if(S.tool==='pen'||S.tool==='eraser'){
+    if(gx===S.lastGX && gy===S.lastGY) return;
+    lineBres(S.lastGX,S.lastGY,gx,gy,(x,y)=>applyAt(x,y));
+    S.lastGX=gx; S.lastGY=gy;
+  } else if(S.tool==='line'){
+    S.preview = [];
+    lineBres(S.startGX,S.startGY,gx,gy,(x,y)=>S.preview.push([x,y]));
+    render();
+  } else if(S.tool==='rect'){
+    S.preview = [];
+    rectFill(S.startGX,S.startGY,gx,gy,(x,y)=>S.preview.push([x,y]));
+    render();
+  }
+}
+
+function onUp(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size < 2 && gesture && gesture.type==='pinch'){
+    gesture=null; S.drawing=false;
+    return;
+  }
+  if(pointers.size > 0) return;
+  if(gesture && gesture.type==='pan'){ gesture=null; return; }
+  if(S.drawing){
+    S.drawing=false;
+    if(S.tool==='pen'||S.tool==='eraser'){
+      pushHistory();
+    } else if(S.tool==='line'||S.tool==='rect'){
+      if(S.preview){
+        for(const [x,y] of S.preview){
+          if(inGrid(x,y)) S.grid[y][x]=S.color;
+        }
+        S.preview=null;
+        pushHistory();
+        updateInfo();
+        render();
+      }
+    }
+  }
+  gesture=null;
+}
+
+function applyAt(x,y){
+  if(!inGrid(x,y)) return;
+  if(S.tool==='pen'){
+    if(S.grid[y][x]===S.color) return;
+    S.grid[y][x]=S.color;
+  } else if(S.tool==='eraser'){
+    if(S.grid[y][x]===-1) return;
+    S.grid[y][x]=-1;
+  }
+  updateInfo();
+  render();
+}
+
+function pickAt(x,y){
+  if(!inGrid(x,y)) return;
+  const v = S.grid[y][x];
+  if(v>=0){ setColor(v); setTool('pen'); toast('已吸取颜色：'+COLORS[v][1]); }
+}
+
+function fillAt(x,y){
+  if(!inGrid(x,y)) return;
+  const target = S.grid[y][x];
+  if(target===S.color) return;
+  // BFS
+  const q=[[x,y]]; const seen=new Set();
+  while(q.length){
+    const [cx,cy]=q.shift();
+    const k=cy*S.cols+cx;
+    if(seen.has(k)) continue;
+    if(!inGrid(cx,cy)) continue;
+    if(S.grid[cy][cx]!==target) continue;
+    seen.add(k);
+    S.grid[cy][cx]=S.color;
+    q.push([cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]);
+  }
+  updateInfo();
+  render();
+}
+
+function lineBres(x0,y0,x1,y1,cb){
+  const dx=Math.abs(x1-x0), dy=Math.abs(y1-y0);
+  const sx=x0<x1?1:-1, sy=y0<y1?1:-1;
+  let err=dx-dy;
+  while(true){
+    cb(x0,y0);
+    if(x0===x1&&y0===y1) break;
+    const e2=2*err;
+    if(e2>-dy){err-=dy;x0+=sx;}
+    if(e2<dx){err+=dx;y0+=sy;}
+  }
+}
+
+function rectFill(x0,y0,x1,y1,cb){
+  const xa=Math.min(x0,x1),xb=Math.max(x0,x1),ya=Math.min(y0,y1),yb=Math.max(y0,y1);
+  for(let y=ya;y<=yb;y++) for(let x=xa;x<=xb;x++) cb(x,y);
+}
+
+/* ============================================================
+   工具 & 颜色
+   ============================================================ */
+function setTool(t){
+  S.tool=t;
+  document.querySelectorAll('.tool[data-tool]').forEach(el=>{
+    el.classList.toggle('active', el.dataset.tool===t);
+  });
+  cvs.style.cursor = t==='move'?'grab':(t==='eraser'?'cell':'crosshair');
+}
+function setColor(i){
+  S.color=i;
+  document.querySelectorAll('.swatch').forEach(el=>{
+    el.classList.toggle('active', +el.dataset.i===i);
+  });
+  document.getElementById('curDot').style.background = COLORS[i][0];
+  document.getElementById('curName').textContent = COLORS[i][1];
+}
+
+/* ============================================================
+   历史 撤销/重做
+   ============================================================ */
+function pushHistory(){
+  // 截断
+  S.history = S.history.slice(0, S.hIdx+1);
+  S.history.push(JSON.stringify(S.grid));
+  if(S.history.length>50) S.history.shift();
+  S.hIdx = S.history.length-1;
+}
+function undo(){
+  if(S.hIdx<=0){toast('没有可撤销的操作');return;}
+  S.hIdx--;
+  S.grid = JSON.parse(S.history[S.hIdx]);
+  // 同步尺寸
+  S.rows=S.grid.length; S.cols=S.grid[0].length;
+  document.getElementById('infoSize').textContent=`${S.cols}×${S.rows}`;
+  updateInfo(); render();
+}
+function redo(){
+  if(S.hIdx>=S.history.length-1){toast('没有可重做的操作');return;}
+  S.hIdx++;
+  S.grid = JSON.parse(S.history[S.hIdx]);
+  S.rows=S.grid.length; S.cols=S.grid[0].length;
+  document.getElementById('infoSize').textContent=`${S.cols}×${S.rows}`;
+  updateInfo(); render();
+}
+function clearGrid(){
+  S.grid = Array.from({length:S.rows},()=>new Array(S.cols).fill(-1));
+  pushHistory(); updateInfo(); render();
+  toast('已清空画布');
+}
+
+function updateInfo(){
+  let n=0;
+  for(const row of S.grid) for(const v of row) if(v>=0) n++;
+  document.getElementById('infoCount').textContent = n;
+}
+
+/* ============================================================
+   用量统计（现实采购清单）
+   ============================================================ */
+function calcStats(){
+  const counts = {};
+  for(const row of S.grid) for(const v of row){
+    if(v>=0) counts[v]=(counts[v]||0)+1;
+  }
+  const list = Object.entries(counts).map(([ci,n])=>({ci:+ci,n,color:COLORS[ci][0],name:COLORS[ci][1]}));
+  list.sort((a,b)=>b.n-a.n);
+  const total = list.reduce((s,x)=>s+x.n,0);
+  return {list,total};
+}
+function showStats(){
+  const {list,total} = calcStats();
+  const wrap = document.getElementById('statsContent');
+  if(!total){
+    wrap.innerHTML = '<p style="text-align:center;color:var(--dim);padding:20px">画布是空的，先放些珠子再统计</p>';
+  } else {
+    let html = `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);margin-bottom:8px">
+      <span style="font-size:13px;color:var(--dim)">共 <b style="color:var(--accent)">${total}</b> 颗珠子 · ${list.length} 种颜色</span>
+    </div>`;
+    html += '<table style="width:100%;font-size:13px;border-collapse:collapse">';
+    html += '<tr style="color:var(--dim);font-size:11px"><td style="padding:4px">颜色</td><td>名称</td><td style="text-align:right">数量</td><td style="text-align:right">占比</td></tr>';
+    for(const x of list){
+      const pct = (x.n/total*100).toFixed(1);
+      html += `<tr style="border-bottom:1px solid rgba(255,255,255,.05)">
+        <td style="padding:6px"><span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${x.color};border:1px solid rgba(255,255,255,.2);vertical-align:middle"></span></td>
+        <td style="color:var(--txt)">${x.name}</td>
+        <td style="text-align:right;color:var(--ok);font-weight:600">${x.n}</td>
+        <td style="text-align:right;color:var(--dim)">${pct}%</td>
+      </tr>`;
+    }
+    html += '</table>';
+    wrap.innerHTML = html;
+  }
+  openModal('statsModal');
+}
+function exportStats(){
+  const {list,total} = calcStats();
+  if(!total){ toast('画布是空的'); return; }
+  let txt = '拼豆工坊 · 珠子用量清单\n';
+  txt += '生成时间：'+new Date().toLocaleString('zh-CN')+'\n';
+  txt += '网格：'+S.cols+'×'+S.rows+'\n';
+  txt += '总珠子数：'+total+' 颗\n';
+  txt += '颜色种类：'+list.length+' 种\n';
+  txt += '——————————————\n';
+  for(const x of list){
+    txt += `${x.name}\t${x.n}颗\t${(x.n/total*100).toFixed(1)}%\n`;
+  }
+  txt += '——————————————\n';
+  txt += '购买注册码：加微信 yu225n（9.9元永久畅玩）\n';
+  const blob = new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '拼豆用量清单_'+Date.now()+'.txt';
+  a.click();
+  toast('已导出用量清单');
+}
+
+/* ============================================================
+   模板加载
+   ============================================================ */
+function loadTemplate(key){
+  const t = TPL[key];
+  if(!t) return;
+  newGrid(t.w, t.d.length, true);
+  for(let y=0;y<t.d.length;y++){
+    for(let x=0;x<t.d[y].length;x++){
+      const ch = t.d[y][x];
+      if(ch===' '||ch==='.') continue;
+      const ci = t.map[ch];
+      if(ci!==undefined) S.grid[y][x]=ci;
+    }
+  }
+  pushHistory();
+  centerView();
+  updateInfo();
+  render();
+  toast('已载入模板：'+t.name);
+}
+
+/* ============================================================
+   保存 / 加载 / 导入导出
+   ============================================================ */
+function saveWork(){
+  const name = '作品_'+new Date().toLocaleString('zh-CN',{hour12:false}).replace(/[\/\s:]/g,'-').slice(0,16);
+  let list = JSON.parse(localStorage.getItem('perler_saves')||'[]');
+  list.push({name, cols:S.cols, rows:S.rows, grid:S.grid, ts:Date.now()});
+  localStorage.setItem('perler_saves', JSON.stringify(list));
+  toast('已保存：'+name);
+}
+
+function openLoadModal(){
+  const list = JSON.parse(localStorage.getItem('perler_saves')||'[]');
+  const wrap = document.getElementById('saveList');
+  if(!list.length){ wrap.innerHTML='<p style="color:var(--dim);text-align:center;padding:20px">还没有保存的作品</p>'; }
+  else {
+    wrap.innerHTML = list.map((s,i)=>`
+      <div style="display:flex;align-items:center;gap:10px;padding:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px">
+        <div style="flex:1">
+          <div style="font-size:13px">${s.name}</div>
+          <div style="font-size:11px;color:var(--dim)">${s.cols}×${s.rows} · ${new Date(s.ts).toLocaleString('zh-CN')}</div>
+        </div>
+        <button class="btn" onclick="loadSave(${i})">加载</button>
+        <button class="btn warn" onclick="delSave(${i})">删除</button>
+      </div>`).join('');
+  }
+  openModal('loadModal');
+}
+function loadSave(i){
+  const list = JSON.parse(localStorage.getItem('perler_saves')||'[]');
+  const s = list[i]; if(!s) return;
+  S.cols=s.cols; S.rows=s.rows; S.grid=s.grid;
+  pushHistory(); centerView(); recalcCell(); updateInfo(); render();
+  document.getElementById('infoSize').textContent=`${s.cols}×${s.rows}`;
+  closeModal('loadModal');
+  toast('已加载：'+s.name);
+}
+function delSave(i){
+  let list = JSON.parse(localStorage.getItem('perler_saves')||'[]');
+  list.splice(i,1);
+  localStorage.setItem('perler_saves', JSON.stringify(list));
+  openLoadModal();
+}
+
+function exportPNG(){
+  // 导出高清PNG
+  const scale=20;
+  const ec = document.createElement('canvas');
+  ec.width = S.cols*scale; ec.height=S.rows*scale;
+  const c = ec.getContext('2d');
+  // 透明背景or钉板背景？用透明
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++){
+    const v=S.grid[y][x];
+    if(v<0) continue;
+    c.fillStyle = COLORS[v][0];
+    c.fillRect(x*scale, y*scale, scale, scale);
+  }
+  ec.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='拼豆作品_'+Date.now()+'.png';
+    a.click();
+    toast('已导出PNG图片');
+  });
+}
+
+function importJSON(e){
+  const f=e.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const d=JSON.parse(rd.result);
+      if(!d.grid||!d.cols||!d.rows) throw 0;
+      S.cols=d.cols;S.rows=d.rows;S.grid=d.grid;
+      pushHistory();recalcCell();centerView();updateInfo();render();
+      document.getElementById('infoSize').textContent=`${d.cols}×${d.rows}`;
+      toast('已导入JSON作品');
+    }catch(err){ toast('文件格式错误'); }
+  };
+  rd.readAsText(f);
+  e.target.value='';
+}
+
+/* ============================================================
+   熨烫成型动画
+   ============================================================ */
+function startIroning(){
+  // 统计有珠子
+  let has=false;
+  for(const row of S.grid) for(const v of row) if(v>=0){has=true;break;}
+  if(!has){toast('画布是空的，先放些珠子吧');return;}
+  S.ironing=true;
+  stage.classList.add('ironing');
+  toast('正在熨烫…');
+  // 绘制熨烫过程
+  ironAnimate(0);
+}
+
+function ironAnimate(step){
+  // step 0..30
+  const max=30;
+  if(step>max){
+    showDone();
+    return;
+  }
+  render();
+  // 覆盖一层熨烫效果
+  const W = cvs.width/(window.devicePixelRatio||1);
+  const H = cvs.height/(window.devicePixelRatio||1);
+  ctx.save();
+  ctx.translate(S.offX,S.offY);
+  ctx.scale(S.zoom,S.zoom);
+  const cs=S.cell;
+  const t = step/max;
+  // 珠子融合：边缘变方、略变大、轻微模糊
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++){
+    const v=S.grid[y][x]; if(v<0) continue;
+    const cx=x*cs, cy=y*cs;
+    const r = cs*0.42 * (1 + t*0.08);
+    ctx.fillStyle = COLORS[v][0];
+    ctx.globalAlpha = 1;
+    // 圆角逐渐变方
+    const rad = r * (1 - t*0.7);
+    roundRect(ctx, cx+cs/2-r, cy+cs/2-r, r*2, r*2, rad, true, false);
+  }
+  // 蒸汽效果
+  if(step>5){
+    ctx.globalAlpha = (step-5)/max * 0.3;
+    ctx.fillStyle = '#fff';
+    for(let i=0;i<8;i++){
+      const px = (Math.sin(step*0.3+i)*0.4+0.5)*S.cols*cs;
+      const py = (step/max)*S.rows*cs*0.5 + i*30;
+      ctx.beginPath();
+      ctx.arc(px, py, 10+step*0.5, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  // 熨斗图标
+  if(step<15){
+    ctx.save();
+    ctx.globalAlpha = 0.85;
+    const ix = W*0.3 + step*8;
+    const iy = H*0.5;
+    ctx.fillStyle = '#4a4e69';
+    roundRect(ctx, ix, iy, 80, 40, 8, true, false);
+    ctx.fillStyle = '#9a8c98';
+    roundRect(ctx, ix+10, iy+30, 60, 12, 4, true, false);
+    ctx.restore();
+  }
+  requestAnimationFrame(()=>ironAnimate(step+1));
+}
+
+function showDone(){
+  // 生成最终作品图
+  const dc = document.getElementById('doneCanvas');
+  const scale=16;
+  dc.width = S.cols*scale;
+  dc.height = S.rows*scale;
+  const c = dc.getContext('2d');
+  // 背景
+  c.fillStyle='#e8def0'; c.fillRect(0,0,dc.width,dc.height);
+  // 熨烫后：珠子边缘融合（方块带圆角）
+  for(let y=0;y<S.rows;y++) for(let x=0;x<S.cols;x++){
+    const v=S.grid[y][x]; if(v<0){
+      // 钉板纹理
+      c.fillStyle='#d4c5e0';
+      c.fillRect(x*scale+1,y*scale+1,scale-2,scale-2);
+      continue;
+    }
+    // 融合效果：直接方块+轻微圆角
+    c.fillStyle=COLORS[v][0];
+    c.fillRect(x*scale,y*scale,scale,scale);
+    // 高光
+    c.fillStyle='rgba(255,255,255,0.2)';
+    c.fillRect(x*scale, y*scale, scale, scale*0.35);
+  }
+  document.getElementById('doneOverlay').classList.add('show');
+}
+
+function closeDone(){
+  document.getElementById('doneOverlay').classList.remove('show');
+  S.ironing=false;
+  stage.classList.remove('ironing');
+  render();
+}
+
+function saveDonePNG(){
+  const dc = document.getElementById('doneCanvas');
+  dc.toBlob(b=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download='拼豆成品_'+Date.now()+'.png';
+    a.click();
+    toast('已保存成品图片');
+  });
+}
+
+/* ============================================================
+   弹窗 & toast
+   ============================================================ */
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+let toastT;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 键盘快捷键 ---------- */
+function onKey(e){
+  if(e.target.tagName==='INPUT') return;
+  if(e.ctrlKey||e.metaKey){
+    if(e.key==='z'){e.preventDefault();undo();}
+    else if(e.key==='y'){e.preventDefault();redo();}
+    else if(e.key==='s'){e.preventDefault();saveWork();}
+    return;
+  }
+  const map={b:'pen',e:'eraser',i:'picker',g:'fill',l:'line',r:'rect',m:'move'};
+  if(map[e.key.toLowerCase()]) setTool(map[e.key.toLowerCase()]);
+  // 数字键切颜色
+  if(/^[0-9]$/.test(e.key)){
+    const n=+e.key;
+    setColor(n===0?9:n-1);
+  }
+}
+
+// 禁右键菜单
+cvs.addEventListener('contextmenu',e=>e.preventDefault());
+
+// 启动：先判断注册状态
+(function start(){
+  bindGate();
+  if(isActivated()){
+    // 已激活，直接进游戏
+    hideGate();
+    startGame();
+  } else {
+    // 未激活，显示注册门（等用户激活或试用）
+    showGate();
+  }
+})();
+</script>
+</body>
+</html>
